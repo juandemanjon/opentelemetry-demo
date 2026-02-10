@@ -1,0 +1,27 @@
+{
+  "name": "opamp-ui",
+  "version": "1.0.0",
+  "description": "Web UI for OpAMP Server and Agent",
+  "private": true,
+  "workspaces": [
+    "common",
+    "server-ui",
+    "agent-ui"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server-ui",
+    "dev:agent": "npm run dev -w agent-ui",
+    "dev:all": "npm run dev --workspaces --if-present",
+    "build:all": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "clean": "rm -rf node_modules common/node_modules server-ui/node_modules agent-ui/node_modules common/dist server-ui/dist agent-ui/dist"
+  },
+  "keywords": [
+    "opamp",
+    "opentelemetry",
+    "dashboard",
+    "monitoring"
+  ],
+  "author": "",
+  "license": "Apache-2.0"
+}

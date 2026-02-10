@@ -290,6 +290,8 @@ services:
       - FLAGD_PORT
       - FLAGD_UI_HOST
       - FLAGD_UI_PORT
+      - OPAMP_HOST
+      - OPAMP_UI_PORT
     depends_on:
       frontend:
         condition: service_started
@@ -298,6 +300,8 @@ services:
       jaeger:
         condition: service_started
       grafana:
+        condition: service_started
+      opamp:
         condition: service_started
     dns_search: ""
 
@@ -635,6 +639,24 @@ services:
       - "${VALKEY_PORT}"
     logging: *logging
 
+  # Postgresql used by Product Reviews service
+  postgresql:
+    image: ${POSTGRES_IMAGE}
+    container_name: postgresql
+    deploy:
+      resources:
+        limits:
+          memory: 80M
+    restart: unless-stopped
+    ports:
+      - ${POSTGRES_PORT}
+    environment:
+      - POSTGRES_USER=root
+      - POSTGRES_PASSWORD
+      - POSTGRES_DB
+    volumes:
+      - ./src/postgresql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    logging: *logging
 
   # ********************
   # Telemetry Components
@@ -719,6 +741,8 @@ services:
       - POSTGRES_PORT
       - POSTGRES_PASSWORD
       - GOMEMLIMIT=160MiB
+      - OPAMP_HOST
+      - OPAMP_PORT
 
   # Prometheus
   prometheus:
@@ -783,4 +807,23 @@ services:
       interval: 5s
       timeout: 10s
       retries: 10
+    logging: *logging
+
+  # OpAMP
+  opamp:
+    image: ${IMAGE_NAME}:${DEMO_VERSION}-opamp
+    container_name: opamp
+    build:
+      context: ./
+      dockerfile: ${OPAMP_DOCKERFILE}
+      cache_from:
+        - ${IMAGE_NAME}:${IMAGE_VERSION}-opamp
+    deploy:
+      resources:
+        limits:
+          memory: 20M
+    restart: unless-stopped
+    ports:
+      - "${OPAMP_PORT}"
+      - "${OPAMP_UI_PORT}"
     logging: *logging

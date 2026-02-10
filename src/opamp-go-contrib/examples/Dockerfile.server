@@ -1,0 +1,51 @@
+# Copyright The OpenTelemetry Authors
+# SPDX-License-Identifier: Apache-2.0
+
+# Build the React UI
+FROM node:20-bookworm AS ui-builder
+
+WORKDIR /usr/src/app/
+
+# Copy workspace root package.json first
+COPY ./src/opamp-go-contrib/examples/server/ui/package*.json ./server/ui/
+
+# Copy all workspace package.json files
+COPY ./src/opamp-go-contrib/examples/server/ui/common/package*.json ./server/ui/common/
+COPY ./src/opamp-go-contrib/examples/server/ui/server-ui/package*.json ./server/ui/server-ui/
+
+# Install all workspace dependencies from root
+RUN cd server/ui && npm install
+
+# Copy all source files
+COPY ./src/opamp-go-contrib/examples/server/ui/common/ ./server/ui/common/
+COPY ./src/opamp-go-contrib/examples/server/ui/server-ui/ ./server/ui/server-ui/
+
+# Build the server-ui with relative paths
+RUN cd server/ui/server-ui && rm -rf node_modules/.vite && npx tsc -b && npx vite build --base=./
+
+# Build the Go binary
+FROM golang:1.24-bookworm AS builder
+
+WORKDIR /usr/src/app/
+
+COPY ./src/opamp-go-contrib/examples/go.mod go.mod
+COPY ./src/opamp-go-contrib/examples/go.sum go.sum
+
+RUN go mod download
+
+COPY ./src/opamp-go-contrib/examples/. .
+
+# Copy the built UI from the ui-builder stage
+COPY --from=ui-builder /usr/src/app/server/ui/server-ui/dist ./server/ui/server-ui/dist
+
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-s -w" -o opamp server/main.go
+
+FROM gcr.io/distroless/static-debian12:nonroot
+
+WORKDIR /usr/src/app/
+
+COPY --from=builder /usr/src/app/opamp ./opamp
+
+EXPOSE ${OPAMP_PORT} ${OPAMP_UI_PORT}
+
+ENTRYPOINT ["./opamp"]

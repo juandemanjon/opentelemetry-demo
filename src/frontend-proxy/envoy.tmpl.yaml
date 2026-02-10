@@ -55,9 +55,15 @@ static_resources:
                           route: { cluster: image-provider, prefix_rewrite: "/" }
                         - match: { prefix: "/flagservice/" }
                           route: { cluster: flagservice, prefix_rewrite: "/", timeout: 0s }
-                        - match: { prefix: "/feature" }
-                          route:
-                            cluster: flagd-ui
+                        - match: { path: "/opamp" }
+                          redirect: { path_redirect: "/opamp/" }
+                        - match: { prefix: "/opamp/api/" }
+                          route: 
+                            cluster: opamp-api
+                            prefix_rewrite: "/api/v1/"
+                        - match: { prefix: "/opamp/" }
+                          route: 
+                            cluster: opamp
                             prefix_rewrite: "/"
                             upgrade_configs:
                               - upgrade_type: websocket
@@ -242,6 +248,30 @@ static_resources:
                     socket_address:
                       address: ${JAEGER_HOST}
                       port_value: ${JAEGER_UI_PORT}
+    - name: opamp
+      type: STRICT_DNS
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: opamp
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: ${OPAMP_HOST}
+                      port_value: ${OPAMP_UI_PORT}
+    - name: opamp-api
+      type: STRICT_DNS
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: opamp-api
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: ${OPAMP_HOST}
+                      port_value: ${OPAMP_API_PORT}
 admin:
   address:
     socket_address:
